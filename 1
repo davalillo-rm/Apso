@@ -1,3 +1,138 @@
+
+Option Explicit
+
+Public Sub CargarVencimientosDPF()
+
+    ' ---------------- PARAMETROS ----------------
+    Const SERVIDOR As String = "pepgvipr1ds9672.PER.BNS\SQL1,275"
+    Const BASE_DATOS As String = "SBP_RGTRABAJO"
+    Const HOJA_FECHA As String = "Inicio"
+    Const CELDA_FECHA As String = "G15"
+    Const TABLA_HIST As String = "[sbp_rghistorica].[dbo].[riesgo_mercado_modelo_dpf_hist]"
+    Const TABLA_SALDOS_INI As String = "[sbp_rghistorica].[dbo].[BLPRNJBT_LVND10_"
+    Const TABLA_SALDOS_FIN As String = "_PROCESADO]"
+    Const HOJA_DESTINO As String = "INPUTS"
+    Const RANGO_DESTINO As String = "F528:J531"
+    Const COL_INICIAL As Long = 3     ' Salta VND10NAT, VND10MDA y RUBRO (base 0). Copia solo 1, 2, 3, 4-6, 7-12
+    Const TIMEOUT_SEG As Long = 300
+    ' --------------------------------------------
+
+    Dim cn As Object
+    Dim rs As Object
+    Dim fecha As Variant
+    Dim cierre As String
+    Dim fechaCompleta As String
+    Dim sql As String
+    Dim datos As Variant
+    Dim wsDestino As Worksheet
+    Dim rngDestino As Range
+    Dim nFilas As Long
+    Dim r As Long
+    Dim c As Long
+
+    On Error GoTo Manejo
+
+    fecha = ThisWorkbook.Worksheets(HOJA_FECHA).Range(CELDA_FECHA).Value
+    If Not IsDate(fecha) Then
+        MsgBox "La celda " & HOJA_FECHA & "!" & CELDA_FECHA & " no tiene una fecha valida.", vbExclamation
+        Exit Sub
+    End If
+    cierre = Format(CDate(fecha), "yyyymm")
+    fechaCompleta = Format(CDate(fecha), "yyyymmdd")
+
+    ' ---- Query ----
+    sql = "SELECT b.VND10NAT, b.VND10MDA, b.RUBRO, " & vbCrLf & _
+          "SUM(CASE WHEN CAST(a.MESES_PRED AS FLOAT) = 1 THEN b.VND10SDOO ELSE 0 END) AS [1], " & vbCrLf & _
+          "SUM(CASE WHEN CAST(a.MESES_PRED AS FLOAT) = 2 THEN b.VND10SDOO ELSE 0 END) AS [2], " & vbCrLf & _
+          "SUM(CASE WHEN CAST(a.MESES_PRED AS FLOAT) = 3 THEN b.VND10SDOO ELSE 0 END) AS [3], " & vbCrLf & _
+          "SUM(CASE WHEN CAST(a.MESES_PRED AS FLOAT) BETWEEN 4 AND 6 THEN b.VND10SDOO ELSE 0 END) AS [4-6], " & vbCrLf & _
+          "SUM(CASE WHEN CAST(a.MESES_PRED AS FLOAT) BETWEEN 7 AND 12 THEN b.VND10SDOO ELSE 0 END) AS [7-12] " & vbCrLf & _
+          "FROM (SELECT * FROM " & TABLA_HIST & " " & vbCrLf & _
+          "      WHERE CIERRE = " & cierre & " " & vbCrLf & _
+          "        AND CAST(PLAZO_VENC AS FLOAT) <= 12 " & vbCrLf & _
+          "        AND CAST(PLAZO_VENC AS FLOAT) > 0) a " & vbCrLf & _
+          "LEFT JOIN (SELECT VND10OPER, VND10CTA, LEFT(VND10RUB, 4) AS RUBRO, VND10NAT, VND10MDA, " & vbCrLf & _
+          "                  SUM(VND10SDOO) AS VND10SDOO " & vbCrLf & _
+          "           FROM " & TABLA_SALDOS_INI & fechaCompleta & TABLA_SALDOS_FIN & " " & vbCrLf & _
+          "           WHERE LEFT(VND10RUB, 4) IN ('2113', '2123') " & vbCrLf & _
+          "             AND VND10ENT = 1 " & vbCrLf & _
+          "             AND VND10MDA IN (0, 1) " & vbCrLf & _
+          "           GROUP BY VND10OPER, VND10CTA, LEFT(VND10RUB, 4), VND10NAT, VND10MDA) b " & vbCrLf & _
+          "ON a.OPERACION = b.VND10OPER AND a.CUENTA = b.VND10CTA " & vbCrLf & _
+          "WHERE b.VND10NAT IS NOT NULL " & vbCrLf & _
+          "GROUP BY b.VND10NAT, b.VND10MDA, b.RUBRO " & vbCrLf & _
+          "ORDER BY b.VND10MDA, b.VND10NAT, b.RUBRO"
+
+    ' ---- Conexion ----
+    Set cn = CreateObject("ADODB.Connection")
+    Set rs = CreateObject("ADODB.Recordset")
+
+    cn.Provider = "SQLOLEDB"
+    cn.CommandTimeout = TIMEOUT_SEG
+    cn.Open "Server=" & SERVIDOR & ";Database=" & BASE_DATOS & ";Trusted_Connection=yes"
+
+    Application.ScreenUpdating = False
+
+    rs.Open sql, cn, 0, 1
+
+    If rs.EOF Then
+        MsgBox "La consulta no devolvio filas. Revisa la fecha " & HOJA_FECHA & "!" & CELDA_FECHA & _
+               " y que exista la tabla del cierre " & cierre & ".", vbExclamation
+        GoTo Salida
+    End If
+
+    datos = rs.GetRows          ' datos(columna, fila), base 0
+    nFilas = UBound(datos, 2) + 1
+
+    ' ---- Pegado solo de 1, 2, 3, 4-6 y 7-12 ----
+    Set wsDestino = ThisWorkbook.Worksheets(HOJA_DESTINO)
+    Set rngDestino = wsDestino.Range(RANGO_DESTINO)
+
+    If nFilas > rngDestino.Rows.Count Then
+        MsgBox "La consulta devolvio " & nFilas & " filas y el rango " & RANGO_DESTINO & _
+               " solo tiene " & rngDestino.Rows.Count & ". No se pego nada.", vbExclamation
+        GoTo Salida
+    End If
+
+    rngDestino.ClearContents
+    For r = 0 To nFilas - 1
+        For c = 0 To rngDestino.Columns.Count - 1
+            rngDestino.Cells(r + 1, c + 1).Value = datos(COL_INICIAL + c, r)
+        Next c
+    Next r
+
+    MsgBox "Listo. Se cargaron " & nFilas & " filas en " & HOJA_DESTINO & "!" & RANGO_DESTINO & _
+           " (cierre " & cierre & ", saldos al " & fechaCompleta & ").", vbInformation
+
+Salida:
+    On Error Resume Next
+    If Not rs Is Nothing Then If rs.State = 1 Then rs.Close
+    If Not cn Is Nothing Then If cn.State = 1 Then cn.Close
+    Application.ScreenUpdating = True
+    Exit Sub
+
+Manejo:
+    MsgBox "Error " & Err.Number & ": " & Err.Description, vbCritical
+    Resume Salida
+
+End Sub
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 Option Explicit
 
 Public Sub CargarPasivos()
