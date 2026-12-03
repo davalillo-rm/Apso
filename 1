@@ -1,3 +1,107 @@
+Option Explicit
+
+Public Sub CargarPasivos()
+
+    ' ---------------- PARAMETROS ----------------
+    Const RUTA As String = "R:\AnexosSBS\Anexo7\{yyyy}\{yyyymm}\Rstudio\"
+    Const PREFIJO As String = "Distribucion pasivos anexo 7 actual "
+    Const SUFIJO As String = "*.xlsx"                  ' El * cubre lo que venga despues de la fecha
+    Const HOJA_FECHA As String = "Inicio"
+    Const CELDA_FECHA As String = "G15"
+    Const FORMATO_FECHA As String = "yyyy-mm-dd"
+    Const HOJA_ORIGEN As String = ""                   ' Vacio = primera hoja
+    Const RANGO_ORIGEN As String = "A1:P16"
+    Const HOJA_DESTINO As String = "INPUTS"
+    Const CELDA_DESTINO As String = "B510"
+    Const SOLO_VALORES As Boolean = True
+    ' --------------------------------------------
+
+    Dim fecha As Variant
+    Dim rutaFinal As String
+    Dim patron As String
+    Dim archivo As String
+    Dim wbOrigen As Workbook
+    Dim wsOrigen As Worksheet
+    Dim wsDestino As Worksheet
+
+    On Error GoTo Manejo
+
+    fecha = ThisWorkbook.Worksheets(HOJA_FECHA).Range(CELDA_FECHA).Value
+    If Not IsDate(fecha) Then
+        MsgBox "La celda " & HOJA_FECHA & "!" & CELDA_FECHA & " no tiene una fecha valida.", vbExclamation
+        Exit Sub
+    End If
+
+    rutaFinal = Replace(RUTA, "{yyyymm}", Format(CDate(fecha), "yyyymm"))
+    rutaFinal = Replace(rutaFinal, "{yyyy}", Format(CDate(fecha), "yyyy"))
+    If Right$(rutaFinal, 1) <> "\" Then rutaFinal = rutaFinal & "\"
+
+    patron = PREFIJO & Format(CDate(fecha), FORMATO_FECHA) & SUFIJO
+    archivo = BuscarArchivo(rutaFinal, patron)
+
+    If archivo = "" Then
+        MsgBox "No se encontro un archivo con el patron:" & vbCrLf & rutaFinal & patron, vbExclamation
+        Exit Sub
+    End If
+
+    Application.ScreenUpdating = False
+    Application.DisplayAlerts = False
+
+    Set wsDestino = ThisWorkbook.Worksheets(HOJA_DESTINO)
+
+    Set wbOrigen = Workbooks.Open(Filename:=rutaFinal & archivo, UpdateLinks:=0, ReadOnly:=True)
+
+    If HOJA_ORIGEN = "" Then
+        Set wsOrigen = wbOrigen.Worksheets(1)
+    Else
+        Set wsOrigen = wbOrigen.Worksheets(HOJA_ORIGEN)
+    End If
+
+    wsOrigen.Range(RANGO_ORIGEN).Copy
+    If SOLO_VALORES Then
+        wsDestino.Range(CELDA_DESTINO).PasteSpecial Paste:=xlPasteValuesAndNumberFormats
+    Else
+        wsDestino.Range(CELDA_DESTINO).PasteSpecial Paste:=xlPasteAll
+    End If
+    Application.CutCopyMode = False
+
+    MsgBox "Listo. Se copio " & RANGO_ORIGEN & " de " & archivo & " a " & HOJA_DESTINO & "!" & CELDA_DESTINO, vbInformation
+
+Salida:
+    Application.CutCopyMode = False
+    If Not wbOrigen Is Nothing Then wbOrigen.Close SaveChanges:=False
+    Application.DisplayAlerts = True
+    Application.ScreenUpdating = True
+    Exit Sub
+
+Manejo:
+    MsgBox "Error " & Err.Number & ": " & Err.Description, vbCritical
+    Resume Salida
+
+End Sub
+
+Private Function BuscarArchivo(ByVal ruta As String, ByVal patron As String) As String
+    Dim f As String
+    f = Dir(ruta & patron)
+    Do While f <> ""
+        If Left$(f, 2) <> "~$" Then
+            BuscarArchivo = f
+            Exit Function
+        End If
+        f = Dir()
+    Loop
+End Function
+
+
+
+
+
+
+
+
+
+
+
 
 Option Explicit
 
