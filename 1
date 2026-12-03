@@ -1,5 +1,137 @@
 Option Explicit
 
+Public Sub CargarSucave()
+
+    ' ---------------- PARAMETROS ----------------
+    Const RUTA As String = "R:\AnexosSBS\Anexo 1\ANEXO 1\{yyyy}\{mes} {yyyy}\"
+    Const ARCHIVO As String = "Anexo1_{abr}{yyyy}_SUCAVE.xlsx"
+    Const HOJA_FECHA As String = "Inicio"
+    Const CELDA_FECHA As String = "G15"
+    Const HOJA_ORIGEN As String = "1-B Deuda"
+    Const FILA_INICIO_ORIGEN As Long = 6          ' Incluye el encabezado
+    Const COL_BASE_ULT_FILA As String = "C"       ' Columna que define la ultima fila (deja fuera el total de AC)
+    Const HOJA_DESTINO As String = "INPUTS"
+    Const FILA_INICIO_DESTINO As Long = 49
+    Const FILA_LIMITE As Long = 115               ' Ultima fila permitida (el pegado de Cartera empieza en B116)
+    Const SOLO_VALORES As Boolean = True
+    ' --------------------------------------------
+
+    Dim colsOrigen As Variant
+    Dim colsDestino As Variant
+    Dim fecha As Variant
+    Dim meses As Variant
+    Dim abrevs As Variant
+    Dim rutaFinal As String
+    Dim nombreArchivo As String
+    Dim wbOrigen As Workbook
+    Dim wsOrigen As Worksheet
+    Dim wsDestino As Worksheet
+    Dim ultFila As Long
+    Dim ultPrevia As Long
+    Dim nFilas As Long
+    Dim i As Long
+
+    colsOrigen = Array("C", "D", "P", "K", "AC")
+    colsDestino = Array("A", "B", "C", "D", "E")
+    meses = Split("Enero,Febrero,Marzo,Abril,Mayo,Junio,Julio,Agosto,Septiembre,Octubre,Noviembre,Diciembre", ",")
+    abrevs = Split("Ene,Feb,Mar,Abr,May,Jun,Jul,Ago,Sep,Oct,Nov,Dic", ",")
+
+    On Error GoTo Manejo
+
+    fecha = ThisWorkbook.Worksheets(HOJA_FECHA).Range(CELDA_FECHA).Value
+    If Not IsDate(fecha) Then
+        MsgBox "La celda " & HOJA_FECHA & "!" & CELDA_FECHA & " no tiene una fecha valida.", vbExclamation
+        Exit Sub
+    End If
+
+    ' ---- Ruta y nombre desde la fecha ----
+    rutaFinal = Replace(RUTA, "{yyyy}", Format(CDate(fecha), "yyyy"))
+    rutaFinal = Replace(rutaFinal, "{mes}", meses(Month(CDate(fecha)) - 1))
+    If Right$(rutaFinal, 1) <> "\" Then rutaFinal = rutaFinal & "\"
+
+    nombreArchivo = Replace(ARCHIVO, "{yyyy}", Format(CDate(fecha), "yyyy"))
+    nombreArchivo = Replace(nombreArchivo, "{abr}", abrevs(Month(CDate(fecha)) - 1))
+
+    If Dir(rutaFinal & nombreArchivo) = "" Then
+        MsgBox "No se encontro el archivo:" & vbCrLf & rutaFinal & nombreArchivo, vbExclamation
+        Exit Sub
+    End If
+
+    Application.ScreenUpdating = False
+    Application.DisplayAlerts = False
+
+    Set wsDestino = ThisWorkbook.Worksheets(HOJA_DESTINO)
+    Set wbOrigen = Workbooks.Open(Filename:=rutaFinal & nombreArchivo, UpdateLinks:=0, ReadOnly:=True)
+    Set wsOrigen = wbOrigen.Worksheets(HOJA_ORIGEN)
+
+    ' Si hay filtros activos, se muestran todas las filas para copiar todo
+    If wsOrigen.FilterMode Then wsOrigen.ShowAllData
+
+    ' ---- Ultima fila con data (segun la columna base) ----
+    ultFila = wsOrigen.Cells(wsOrigen.Rows.Count, COL_BASE_ULT_FILA).End(xlUp).Row
+    If ultFila < FILA_INICIO_ORIGEN Then
+        MsgBox "No se encontro data en la columna " & COL_BASE_ULT_FILA & " de la hoja '" & HOJA_ORIGEN & "'.", vbExclamation
+        GoTo Salida
+    End If
+
+    nFilas = ultFila - FILA_INICIO_ORIGEN + 1
+    If FILA_INICIO_DESTINO + nFilas - 1 > FILA_LIMITE Then
+        MsgBox "Son " & nFilas & " filas y el pegado llegaria a la fila " & (FILA_INICIO_DESTINO + nFilas - 1) & _
+               ", pasando el limite de la fila " & FILA_LIMITE & ". No se pego nada.", vbExclamation
+        GoTo Salida
+    End If
+
+    ' ---- Limpia solo el bloque anterior (filas contiguas desde la 49 en la columna A) ----
+    ultPrevia = FILA_INICIO_DESTINO
+    If wsDestino.Cells(FILA_INICIO_DESTINO + 1, colsDestino(0)).Value <> "" Then
+        ultPrevia = wsDestino.Cells(FILA_INICIO_DESTINO, colsDestino(0)).End(xlDown).Row
+    End If
+    If ultPrevia > FILA_LIMITE Then ultPrevia = FILA_LIMITE
+    For i = 0 To UBound(colsDestino)
+        wsDestino.Range(colsDestino(i) & FILA_INICIO_DESTINO & ":" & colsDestino(i) & ultPrevia).ClearContents
+    Next i
+
+    ' ---- Copia columna por columna ----
+    For i = 0 To UBound(colsOrigen)
+        wsOrigen.Range(colsOrigen(i) & FILA_INICIO_ORIGEN & ":" & colsOrigen(i) & ultFila).Copy
+        If SOLO_VALORES Then
+            wsDestino.Range(colsDestino(i) & FILA_INICIO_DESTINO).PasteSpecial Paste:=xlPasteValuesAndNumberFormats
+        Else
+            wsDestino.Range(colsDestino(i) & FILA_INICIO_DESTINO).PasteSpecial Paste:=xlPasteAll
+        End If
+    Next i
+    Application.CutCopyMode = False
+
+    MsgBox "Listo. Se copiaron " & nFilas & " filas (con encabezado) de " & nombreArchivo & _
+           " a " & HOJA_DESTINO & "!A" & FILA_INICIO_DESTINO & ":E" & (FILA_INICIO_DESTINO + nFilas - 1) & ".", vbInformation
+
+Salida:
+    Application.CutCopyMode = False
+    If Not wbOrigen Is Nothing Then wbOrigen.Close SaveChanges:=False
+    Application.DisplayAlerts = True
+    Application.ScreenUpdating = True
+    Exit Sub
+
+Manejo:
+    MsgBox "Error " & Err.Number & ": " & Err.Description, vbCritical
+    Resume Salida
+
+End Sub
+
+
+
+
+
+
+
+
+
+
+
+
+
+Option Explicit
+
 Public Sub CargarCTS()
 
     ' ---------------- PARAMETROS ----------------
