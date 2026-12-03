@@ -1,3 +1,110 @@
+
+Option Explicit
+
+Public Sub CargarBalance()
+
+    ' ---------------- PARAMETROS ----------------
+    Const RUTA As String = "R:\Balance\Fin de Mes\"
+    Const PREFIJO As String = "SBP"
+    Const SUFIJO As String = "final.xlsx"
+    Const HOJA_FECHA As String = "Inicio"
+    Const CELDA_FECHA As String = "G15"
+    Const FORMATO_FECHA As String = "yyyymmdd"
+    Const HOJA_ORIGEN As String = ""          ' Vacio = primera hoja
+    Const HOJA_DESTINO As String = "Balance"
+    Const CELDA_DESTINO As String = "A1"
+    Const LIMPIAR_DESTINO As Boolean = True
+    Const SOLO_VALORES As Boolean = True
+    ' --------------------------------------------
+
+    Dim rutaFinal As String
+    Dim fecha As Variant
+    Dim fechaTxt As String
+    Dim patron As String
+    Dim nombreArchivo As String
+    Dim wbOrigen As Workbook
+    Dim wsOrigen As Worksheet
+    Dim wsDestino As Worksheet
+    Dim celdaIni As Range
+
+    On Error GoTo Manejo
+
+    fecha = ThisWorkbook.Worksheets(HOJA_FECHA).Range(CELDA_FECHA).Value
+    If Not IsDate(fecha) Then
+        MsgBox "La celda " & HOJA_FECHA & "!" & CELDA_FECHA & " no tiene una fecha valida.", vbExclamation
+        Exit Sub
+    End If
+    fechaTxt = Format(CDate(fecha), FORMATO_FECHA)
+
+    rutaFinal = RUTA
+    If Right$(rutaFinal, 1) <> "\" Then rutaFinal = rutaFinal & "\"
+
+    patron = PREFIJO & fechaTxt & "*" & SUFIJO
+    nombreArchivo = BuscarArchivo(rutaFinal, patron)
+
+    If nombreArchivo = "" Then
+        MsgBox "No se encontro un archivo con el patron '" & patron & "' en " & rutaFinal, vbExclamation
+        Exit Sub
+    End If
+
+    Application.ScreenUpdating = False
+    Application.DisplayAlerts = False
+
+    Set wsDestino = ThisWorkbook.Worksheets(HOJA_DESTINO)
+    If LIMPIAR_DESTINO Then wsDestino.Cells.ClearContents
+
+    Set wbOrigen = Workbooks.Open(Filename:=rutaFinal & nombreArchivo, UpdateLinks:=0, ReadOnly:=True)
+
+    If HOJA_ORIGEN = "" Then
+        Set wsOrigen = wbOrigen.Worksheets(1)
+    Else
+        Set wsOrigen = wbOrigen.Worksheets(HOJA_ORIGEN)
+    End If
+
+    Set celdaIni = wsDestino.Range(CELDA_DESTINO)
+    wsOrigen.UsedRange.Copy
+    If SOLO_VALORES Then
+        celdaIni.PasteSpecial Paste:=xlPasteValuesAndNumberFormats
+    Else
+        celdaIni.PasteSpecial Paste:=xlPasteAll
+    End If
+    Application.CutCopyMode = False
+
+    MsgBox "Listo. Se cargo " & nombreArchivo & " en la hoja '" & HOJA_DESTINO & "'.", vbInformation
+
+Salida:
+    Application.CutCopyMode = False
+    If Not wbOrigen Is Nothing Then wbOrigen.Close SaveChanges:=False
+    Application.DisplayAlerts = True
+    Application.ScreenUpdating = True
+    Exit Sub
+
+Manejo:
+    MsgBox "Error " & Err.Number & ": " & Err.Description, vbCritical
+    Resume Salida
+
+End Sub
+
+Private Function BuscarArchivo(ByVal ruta As String, ByVal patron As String) As String
+    Dim f As String
+    f = Dir(ruta & patron)
+    Do While f <> ""
+        If Left$(f, 2) <> "~$" Then
+            BuscarArchivo = f
+            Exit Function
+        End If
+        f = Dir()
+    Loop
+End Function
+
+
+
+
+
+
+
+
+
 Sub SubirFondeoMayoristaMA()
 
     Dim ws As Worksheet
