@@ -1,3 +1,114 @@
+Option Explicit
+
+Public Sub CargarCTS()
+
+    ' ---------------- PARAMETROS ----------------
+    Const SERVIDOR As String = "pepgvipr1ds9672.PER.BNS\SQL1,275"
+    Const BASE_DATOS As String = "SBP_RGTRABAJO"
+    Const HOJA_FECHA As String = "Inicio"
+    Const CELDA_FECHA As String = "G15"
+    Const TABLA As String = "[sbp_rghistorica].[dbo].[riesgo_mercado_modelo_cts_hist]"
+    Const TIPO_PRODUCTO As String = "121000"
+    Const N_PLAZOS As Long = 13       ' Columnas [1] a [13]
+    Const HOJA_DESTINO As String = "INPUTS"
+    Const RANGO_DESTINO As String = "D432:P433"
+    Const COL_INICIAL As Long = 1     ' Salta MONEDA (base 0) y copia desde la columna [1]
+    Const TIMEOUT_SEG As Long = 300
+    ' --------------------------------------------
+
+    Dim cn As Object
+    Dim rs As Object
+    Dim fecha As Variant
+    Dim cierre As String
+    Dim sql As String
+    Dim datos As Variant
+    Dim wsDestino As Worksheet
+    Dim rngDestino As Range
+    Dim nFilas As Long
+    Dim i As Long
+    Dim r As Long
+    Dim c As Long
+
+    On Error GoTo Manejo
+
+    fecha = ThisWorkbook.Worksheets(HOJA_FECHA).Range(CELDA_FECHA).Value
+    If Not IsDate(fecha) Then
+        MsgBox "La celda " & HOJA_FECHA & "!" & CELDA_FECHA & " no tiene una fecha valida.", vbExclamation
+        Exit Sub
+    End If
+    cierre = Format(CDate(fecha), "yyyymm")
+
+    ' ---- Query (las columnas [1] a [13] se arman con un bucle) ----
+    sql = "SELECT MONEDA"
+    For i = 1 To N_PLAZOS
+        sql = sql & ", SUM(CASE WHEN CAST(Y_PRED AS FLOAT) = " & i & _
+              " THEN CAST(SALDO_ACTUAL AS FLOAT) ELSE 0 END) AS [" & i & "]"
+    Next i
+    sql = sql & " FROM " & TABLA & _
+          " WHERE CIERRE = " & cierre & _
+          " AND TIPO_PRODUCTO = " & TIPO_PRODUCTO & _
+          " GROUP BY MONEDA ORDER BY MONEDA"
+
+    ' ---- Conexion ----
+    Set cn = CreateObject("ADODB.Connection")
+    Set rs = CreateObject("ADODB.Recordset")
+
+    cn.Provider = "SQLOLEDB"
+    cn.CommandTimeout = TIMEOUT_SEG
+    cn.Open "Server=" & SERVIDOR & ";Database=" & BASE_DATOS & ";Trusted_Connection=yes"
+
+    Application.ScreenUpdating = False
+
+    rs.Open sql, cn, 0, 1
+
+    If rs.EOF Then
+        MsgBox "La consulta no devolvio filas para el cierre " & cierre & ".", vbExclamation
+        GoTo Salida
+    End If
+
+    datos = rs.GetRows          ' datos(columna, fila), base 0
+    nFilas = UBound(datos, 2) + 1
+
+    ' ---- Pegado ----
+    Set wsDestino = ThisWorkbook.Worksheets(HOJA_DESTINO)
+    Set rngDestino = wsDestino.Range(RANGO_DESTINO)
+
+    If nFilas > rngDestino.Rows.Count Then
+        MsgBox "La consulta devolvio " & nFilas & " filas y el rango " & RANGO_DESTINO & _
+               " solo tiene " & rngDestino.Rows.Count & ". No se pego nada.", vbExclamation
+        GoTo Salida
+    End If
+
+    rngDestino.ClearContents
+    For r = 0 To nFilas - 1
+        For c = 0 To rngDestino.Columns.Count - 1
+            rngDestino.Cells(r + 1, c + 1).Value = datos(COL_INICIAL + c, r)
+        Next c
+    Next r
+
+    MsgBox "Listo. Se cargaron " & nFilas & " filas en " & HOJA_DESTINO & "!" & RANGO_DESTINO & _
+           " (cierre " & cierre & ").", vbInformation
+
+Salida:
+    On Error Resume Next
+    If Not rs Is Nothing Then If rs.State = 1 Then rs.Close
+    If Not cn Is Nothing Then If cn.State = 1 Then cn.Close
+    Application.ScreenUpdating = True
+    Exit Sub
+
+Manejo:
+    MsgBox "Error " & Err.Number & ": " & Err.Description, vbCritical
+    Resume Salida
+
+End Sub
+
+
+
+
+
+
+
+
 
 Option Explicit
 
