@@ -1,3 +1,68 @@
+import time
+import datetime
+import pyodbc
+import win32com.client as win32
+
+DESTINATARIO = "tu_correo@scotiabank.com.pe"
+MENSAJE = "ROBOTIN NO ESTÁ MANDADO NADA A SQL, REVISAR"
+INTERVALO_MIN = 5
+HORA_FIN = datetime.time(13, 30)
+
+CONN = ('DRIVER={SQL Server};SERVER=PEPGVIPR1DS9672.PER.BNS\\SQL1,275;'
+        'DATABASE=SBP_RGTRABAJO;Trusted_Connection=yes;')
+
+
+def hay_datos_hoy():
+    cn = pyodbc.connect(CONN)
+    try:
+        cur = cn.cursor()
+        cur.execute(
+            "select count(*) from dbo.DATATEC_SOBERANOS "
+            "where fecha = cast(getdate() as date)"
+        )
+        return cur.fetchone()[0] > 0
+    finally:
+        cn.close()
+
+
+def enviar_correo():
+    outlook = win32.Dispatch("Outlook.Application")
+    mail = outlook.CreateItem(0)
+    mail.To = DESTINATARIO
+    mail.Subject = MENSAJE
+    mail.Body = MENSAJE
+    mail.Send()
+
+
+# Espera hasta las 12:00
+while datetime.datetime.now().hour < 12:
+    time.sleep(30)
+
+# Revisa cada 5 minutos hasta que haya datos o pase la hora límite
+while datetime.datetime.now().time() < HORA_FIN:
+    try:
+        if hay_datos_hoy():
+            print("Ya hay datos en DATATEC_SOBERANOS. Fin.")
+            break
+        enviar_correo()
+        print(f"{datetime.datetime.now():%H:%M} Sin datos, correo enviado.")
+    except Exception as e:
+        print(f"Error: {e}")
+    time.sleep(INTERVALO_MIN * 60)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 Option Explicit
 
 Public Sub CargarSucave()
