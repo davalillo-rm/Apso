@@ -1,4 +1,193 @@
 
+"""
+Extrae el DV01 Basis Parallel (celda G27, hoja "Sensibilidades") de cada archivo
+"Sensibilidades YYYY.MM.DD.xlsx" en R:\\Históricos\\Sensibilidades\\SBP
+desde una fecha en adelante, y lo guarda en "dv01 basis parallel.xlsx"
+con columnas fecha y dv01.
+"""
+import os
+import re
+import threading
+import tkinter as tk
+from datetime import datetime
+from tkinter import ttk, filedialog, messagebox
+
+from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Font
+
+CARPETA_DEFECTO = r"R:\Históricos\Sensibilidades\SBP"
+HOJA = "Sensibilidades"
+FILA, COLUMNA = 27, 7  # G27
+NOMBRE_SALIDA = "dv01 basis parallel.xlsx"
+PATRON = re.compile(r"^Sensibilidades (\d{4})\.(\d{2})\.(\d{2})\.xlsx$", re.IGNORECASE)
+
+
+def listar_archivos(carpeta, desde):
+    """Devuelve [(fecha, ruta)] ordenado, con fecha >= desde (según el nombre del archivo)."""
+    encontrados = []
+    for nombre in os.listdir(carpeta):
+        m = PATRON.match(nombre)
+        if not m:
+            continue
+        try:
+            fecha = datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except ValueError:
+            continue
+        if fecha >= desde:
+            encontrados.append((fecha, os.path.join(carpeta, nombre)))
+    encontrados.sort()
+    return encontrados
+
+
+def leer_dv01(ruta):
+    wb = load_workbook(ruta, data_only=True, read_only=True)
+    try:
+        ws = wb[HOJA]
+        return ws.cell(row=FILA, column=COLUMNA).value
+    finally:
+        wb.close()
+
+
+def procesar(carpeta, desde, salida, progreso=None):
+    archivos = listar_archivos(carpeta, desde)
+    filas, errores = [], []
+    for i, (fecha, ruta) in enumerate(archivos, start=1):
+        try:
+            valor = leer_dv01(ruta)
+            filas.append((fecha, valor))
+        except Exception as e:
+            errores.append((os.path.basename(ruta), str(e)))
+        if progreso:
+            progreso(i, len(archivos))
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "dv01 basis parallel"
+    ws.append(["fecha", "dv01"])
+    for c in ws[1]:
+        c.font = Font(bold=True)
+    for fecha, valor in filas:
+        ws.append([fecha, valor])
+    for fila in ws.iter_rows(min_row=2, max_col=2):
+        fila[0].number_format = "dd/mm/yyyy"
+        fila[1].number_format = "#,##0.00"
+    ws.column_dimensions["A"].width = 14
+    ws.column_dimensions["B"].width = 16
+
+    if errores:
+        we = wb.create_sheet("errores")
+        we.append(["archivo", "error"])
+        for e in errores:
+            we.append(list(e))
+        we.column_dimensions["A"].width = 34
+        we.column_dimensions["B"].width = 80
+
+    wb.save(salida)
+    return len(archivos), len(filas), errores
+
+
+class App(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title("DV01 Basis Parallel")
+        self.resizable(False, False)
+        pad = {"padx": 8, "pady": 5}
+
+        ttk.Label(self, text="Carpeta de origen:").grid(row=0, column=0, sticky="w", **pad)
+        self.carpeta = tk.StringVar(value=CARPETA_DEFECTO)
+        ttk.Entry(self, textvariable=self.carpeta, width=55).grid(row=0, column=1, **pad)
+        ttk.Button(self, text="...", width=3, command=self.elegir_carpeta).grid(row=0, column=2, **pad)
+
+        ttk.Label(self, text="Desde la fecha (AAAA-MM-DD):").grid(row=1, column=0, sticky="w", **pad)
+        self.desde = tk.StringVar(value="2025-02-01")
+        ttk.Entry(self, textvariable=self.desde, width=15).grid(row=1, column=1, sticky="w", **pad)
+
+        ttk.Label(self, text="Guardar en:").grid(row=2, column=0, sticky="w", **pad)
+        self.salida = tk.StringVar(
+            value=os.path.join(os.path.expanduser("~"), "Desktop", NOMBRE_SALIDA)
+        )
+        ttk.Entry(self, textvariable=self.salida, width=55).grid(row=2, column=1, **pad)
+        ttk.Button(self, text="...", width=3, command=self.elegir_salida).grid(row=2, column=2, **pad)
+
+        self.barra = ttk.Progressbar(self, length=420, mode="determinate")
+        self.barra.grid(row=3, column=0, columnspan=3, **pad)
+        self.estado = ttk.Label(self, text="Listo")
+        self.estado.grid(row=4, column=0, columnspan=3, **pad)
+        self.boton = ttk.Button(self, text="Extraer", command=self.ejecutar)
+        self.boton.grid(row=5, column=0, columnspan=3, pady=10)
+
+    def elegir_carpeta(self):
+        d = filedialog.askdirectory(initialdir=self.carpeta.get())
+        if d:
+            self.carpeta.set(os.path.normpath(d))
+
+    def elegir_salida(self):
+        f = filedialog.asksaveasfilename(
+            defaultextension=".xlsx",
+            initialfile=NOMBRE_SALIDA,
+            filetypes=[("Excel", "*.xlsx")],
+        )
+        if f:
+            self.salida.set(os.path.normpath(f))
+
+    def ejecutar(self):
+        try:
+            desde = datetime.strptime(self.desde.get().strip(), "%Y-%m-%d")
+        except ValueError:
+            messagebox.showerror("Fecha inválida", "Usa el formato AAAA-MM-DD, por ejemplo 2025-02-01")
+            return
+        carpeta, salida = self.carpeta.get(), self.salida.get()
+        if not os.path.isdir(carpeta):
+            messagebox.showerror("Carpeta", "No se encuentra la carpeta de origen.")
+            return
+        self.boton.state(["disabled"])
+        self.estado.config(text="Procesando...")
+        threading.Thread(target=self.trabajo, args=(carpeta, desde, salida), daemon=True).start()
+
+    def trabajo(self, carpeta, desde, salida):
+        def progreso(i, n):
+            self.after(0, self.actualizar, i, n)
+
+        try:
+            total, ok, errores = procesar(carpeta, desde, salida, progreso)
+            self.after(0, self.terminar, total, ok, errores, salida, None)
+        except Exception as e:
+            self.after(0, self.terminar, 0, 0, [], salida, e)
+
+    def actualizar(self, i, n):
+        self.barra["maximum"] = n
+        self.barra["value"] = i
+        self.estado.config(text=f"Archivo {i} de {n}")
+
+    def terminar(self, total, ok, errores, salida, error):
+        self.boton.state(["!disabled"])
+        if error:
+            self.estado.config(text="Error")
+            messagebox.showerror("Error", str(error))
+            return
+        self.estado.config(text=f"Listo: {ok} de {total} archivos")
+        msg = f"Se extrajeron {ok} de {total} archivos.\n\nGuardado en:\n{salida}"
+        if errores:
+            msg += f"\n\n{len(errores)} archivo(s) con error (ver hoja 'errores')."
+        messagebox.showinfo("Terminado", msg)
+
+
+if __name__ == "__main__":
+    App().mainloop()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import os
 import time
 import datetime
