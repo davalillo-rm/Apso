@@ -1,3 +1,9 @@
+
+TRY_CONVERT(DATE, CONVERT(VARCHAR(8), B.PPFVTO), 112)
+
+
+
+
 Option Explicit
 
 Private Const CELDA_FECHA As String = "O16"
