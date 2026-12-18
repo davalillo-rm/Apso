@@ -1,4 +1,21 @@
 
+
+FormaPago = (currcell.Offset(0, 40).Value)
+
+
+CVA = Val(currcell.Offset(0, 33).Value & "")
+DVA = Val(currcell.Offset(0, 34).Value & "")
+IntNeg = (currcell.Offset(0, 35).Value)
+PartidaCub = currcell.Offset(0, 37).Value
+PorcCob = Val(currcell.Offset(0, 38).Value & "")
+EficCob = Val(currcell.Offset(0, 39).Value & "")
+
+
+TipoCob = Left(currcell.Offset(0, 36).Value & " ", 1)
+
+
+
+
 s1 = s1 & Left(CodSBS & Space(12), 12)
 s1 = s1 & Left(CodDeudor & Space(10), 10)
 s1 = s1 & Format(PondVcto * 1000000, "000000000000000000")
