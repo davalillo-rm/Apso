@@ -1,3 +1,8 @@
+If Left(currcell.Offset(0, 2).Value, 5) = "SWAPC" Then
+
+
+
+
 Set celIni = Range("B:B").Find("Operaciones a Futuro de Tasas de", LookIn:=xlValues, LookAt:=xlPart)
 Set looprange = Range(celIni.Offset(3, 0), celIni.Offset(3, 0).End(xlDown))
 
