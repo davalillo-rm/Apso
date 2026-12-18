@@ -1,3 +1,7 @@
+If Left(currcell.Offset(0, 2).Value, 5) = "SWAPV" Then
+
+
+
 If Left(currcell.Offset(0, 2).Value, 5) = "SWAPC" Then
 
 
