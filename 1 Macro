@@ -1,3 +1,14 @@
+Set celIni = Range("B:B").Find("Operaciones a Futuro de Tasas de", LookIn:=xlValues, LookAt:=xlPart)
+Set looprange = Range(celIni.Offset(3, 0), celIni.Offset(3, 0).End(xlDown))
+
+
+
+
+
+
+
+
+
 s1 = s1 & Left(currcell.Offset(0, 32).Value & Space(30), 30)
 s1 = s1 & Format(Application.WorksheetFunction.N(currcell.Offset(0, 33)) * 100000000, "00000000000")
 s1 = s1 & Format(Application.WorksheetFunction.N(currcell.Offset(0, 34)) * 100000000, "00000000000")
