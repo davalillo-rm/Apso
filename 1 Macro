@@ -1,3 +1,24 @@
+If CVA < 0 Then
+    s1 = s1 & Format(CVA * 1000000, "00000000000000000")
+Else
+    s1 = s1 & Format(CVA * 1000000, "000000000000000000")
+End If
+If DVA < 0 Then
+    s1 = s1 & Format(DVA * 1000000, "00000000000000000")
+Else
+    s1 = s1 & Format(DVA * 1000000, "000000000000000000")
+End If
+s1 = s1 & Left(IntNeg & "   ", 3)
+s1 = s1 & TipoCob
+s1 = s1 & Left(PartidaCub & Space(30), 30)
+s1 = s1 & Format(PorcCob * 100000000, "00000000000")
+s1 = s1 & Format(EficCob * 100000000, "00000000000")
+s1 = s1 & Left(FormaPago & " ", 1)
+s1 = s1 & Space(50)
+
+
+
+
 
 
 FormaPago = (currcell.Offset(0, 40).Value)
