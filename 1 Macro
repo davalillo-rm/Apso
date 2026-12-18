@@ -1,3 +1,11 @@
+
+s1 = s1 & Left(CodSBS & Space(12), 12)
+s1 = s1 & Left(CodDeudor & Space(10), 10)
+s1 = s1 & Format(PondVcto * 1000000, "000000000000000000")
+
+
+
+
 If Left(currcell.Offset(0, 2).Value, 5) = "SWAPV" Then
 
 
