@@ -1,3 +1,12 @@
+from pywinauto import Desktop
+
+app = Desktop(backend="uia").window(title_re=".*Datatec.*")
+app.print_control_identifiers(filename="controles.txt")
+
+
+
+
+
 
 
 
