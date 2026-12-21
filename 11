@@ -1,3 +1,36 @@
+
+from pathlib import Path
+
+carpeta = Path(r"R:\AnexosSBS\Anexo 6\Prueba")
+palabra = "samay"
+
+archivos = sorted(carpeta.glob("0096*.txt"))
+encontrados = []
+
+for archivo in archivos:
+    lineas = archivo.read_text(encoding="latin-1").splitlines()
+
+    if len(lineas) < 2:
+        print(f"{archivo.name}: no tiene segunda línea")
+    elif palabra in lineas[1].lower():
+        encontrados.append(archivo.name)
+        print(f"{archivo.name}: SÍ -> {lineas[1].strip()}")
+    else:
+        print(f"{archivo.name}: no")
+
+print(f"\nRevisados: {len(archivos)}")
+print(f"Con '{palabra}': {len(encontrados)}")
+for nombre in encontrados:
+    print(f"  {nombre}")
+
+
+
+
+
+
+
+
+
 def libros_abiertos():
     iid = (ctypes.c_byte * 16)()
     ctypes.oledll.ole32.CLSIDFromString("{00020400-0000-0000-C000-000000000046}", ctypes.byref(iid))
