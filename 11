@@ -4,6 +4,82 @@ import win32com.client
 ARCHIVO = r"R:\otros\Tasas_RF - real real.xlsm"
 MACRO = "perugovt"
 BLOOMBERG = r"C:\blp\API\Office Tools\BloombergUI.xla"
+HOJA = "GBLRun"
+
+# Rangos que deja pegados la macro
+RANGOS = [
+    (HOJA, "G22:G33"),  # Bid t-1
+    (HOJA, "C22:E33"),  # tasas nuevas
+]
+
+excel = win32com.client.DispatchEx("Excel.Application")
+excel.Visible = True
+excel.DisplayAlerts = False
+
+try:
+    # 1) Correr todo con Bloomberg y leer lo que pegó la macro
+    excel.Workbooks.Open(BLOOMBERG)
+    libro = excel.Workbooks.Open(ARCHIVO)
+    libro.Worksheets(HOJA).Activate()
+
+    time.sleep(10)  # tiempo para que conecte
+    excel.Run("RefreshEntireWorkbook")
+    time.sleep(30)  # tiempo para que lleguen los datos
+
+    excel.Run(f"'{libro.Name}'!{MACRO}")
+    excel.Run("RefreshEntireWorkbook")
+
+    limite = time.time() + 180
+    while time.time() < limite:
+        time.sleep(5)
+        pendiente = any(
+            hoja.UsedRange.Find("Requesting Data", LookIn=-4163, LookAt=2) is not None
+            for hoja in libro.Worksheets
+        )
+        if not pendiente:
+            break
+    else:
+        print("Aviso: se acabó el tiempo de espera de Bloomberg")
+
+    valores = {
+        (hoja, rango): libro.Worksheets(hoja).Range(rango).Value
+        for hoja, rango in RANGOS
+    }
+
+    # 2) Cerrar el original SIN guardar
+    libro.Close(SaveChanges=False)
+
+    # 3) Reabrir, pegar solo los valores, recalcular Delta y guardar
+    libro = excel.Workbooks.Open(ARCHIVO)
+    excel.Calculation = -4135  # manual, para no recalcular las fórmulas BDP
+
+    for (hoja, rango), datos in valores.items():
+        libro.Worksheets(hoja).Range(rango).Value = datos
+
+    libro.Worksheets(HOJA).Range("H22:H33").Calculate()  # Delta
+
+    libro.Save()
+    libro.Close(SaveChanges=False)
+    print("Listo")
+finally:
+    excel.Calculation = -4105  # automático
+    excel.Quit()
+
+
+
+
+
+
+
+
+
+
+import time
+import win32com.client
+
+ARCHIVO = r"R:\otros\Tasas_RF - real real.xlsm"
+MACRO = "perugovt"
+BLOOMBERG = r"C:\blp\API\Office Tools\BloombergUI.xla"
 
 # (hoja, rango) de lo que pega la macro. AJUSTA el rango
 RANGOS = [
