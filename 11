@@ -1,3 +1,16 @@
+from pywinauto import Desktop
+
+TITULO = "PEGA_AQUI_EL_NOMBRE_EXACTO"
+
+ventanas = Desktop(backend="win32").windows(title=TITULO, class_name="#32770")
+print("Encontradas:", len(ventanas))
+
+app = Desktop(backend="win32").window(handle=ventanas[0].handle)
+app.print_control_identifiers(filename="controles.txt")
+
+
+
+
 
 from pywinauto import Desktop
 
