@@ -1,3 +1,61 @@
+import os, time, ctypes
+from datetime import datetime
+import pythoncom, win32com.client, win32gui
+from pywinauto import Desktop
+from funciones import procesar_y_limpiar_data, subir_a_sql_directo
+
+CARPETA = r"C:\temp_Excel"
+VENTANAS = {  # título de la ventana: tabla SQL
+    "Renta Fija Segundo Nivel": "TU_TABLA",
+}
+
+# pega aquí tu función libros_abiertos() sin cambios
+
+def exportar(titulo):
+    escritorio = Desktop(backend="win32")
+    ventana = escritorio.window(title=titulo, class_name="#32770")
+    ventana.child_window(title="XlsBtn", class_name="Button").click()
+
+    conf = escritorio.window(title="Confirmación")
+    conf.wait("exists", timeout=15)
+    conf.child_window(title_re="&?S[ií]", class_name="Button").click()
+
+    for _ in range(30):
+        time.sleep(1)
+        try:
+            for libro in libros_abiertos():
+                if "DEMANDAS" in str(libro.Worksheets(1).UsedRange.Value[:5]):
+                    ruta = os.path.join(CARPETA, f"posturas_{datetime.now():%Y%m%d_%H%M%S}.xlsx")
+                    libro.SaveCopyAs(ruta)
+                    excel = libro.Application
+                    libro.Close(False)
+                    if excel.Workbooks.Count == 0:
+                        excel.Quit()
+                    return ruta
+        except Exception as e:
+            print("Reintentando:", e)
+    raise RuntimeError("No apareció el Excel")
+
+os.makedirs(CARPETA, exist_ok=True)
+for titulo, tabla in VENTANAS.items():
+    try:
+        df = procesar_y_limpiar_data(exportar(titulo))
+        subir_a_sql_directo(df, tabla)
+        print("OK", titulo, len(df))
+    except Exception as e:
+        print("ERROR", titulo, e)
+
+
+
+
+
+
+
+
+
+
+
+
 import ctypes
 from datetime import datetime
 import pythoncom, win32com.client, win32gui
