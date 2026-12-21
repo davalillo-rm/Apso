@@ -1,3 +1,22 @@
+from datetime import datetime
+import win32com.client
+
+excel = win32com.client.GetActiveObject("Excel.Application")
+
+for libro in excel.Workbooks:
+    datos = libro.Worksheets(1).UsedRange.Value
+    if "DEMANDAS" in str(datos[:5]):
+        nombre = datetime.now().strftime("posturas_%Y%m%d_%H%M%S.xlsx")
+        ruta = rf"R:\Carpetas personales\Ramon\{nombre}"
+        libro.SaveCopyAs(ruta)
+        print("Guardado en", ruta, "con", len(datos), "filas")
+        break
+else:
+    print("No encontré el libro de posturas")
+
+
+
+
 
 import time
 from pywinauto import Desktop
