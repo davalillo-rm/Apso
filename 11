@@ -1,3 +1,44 @@
+
+import time
+import win32com.client
+
+ARCHIVO = r"R:\ruta\MiArchivo.xlsm"
+MACRO = "MiMacro"
+BLOOMBERG = r"C:\blp\API\Office Tools\BloombergUI.xla"
+
+excel = win32com.client.DispatchEx("Excel.Application")
+excel.Visible = True
+excel.DisplayAlerts = False
+
+try:
+    excel.Workbooks.Open(BLOOMBERG)  # carga Bloomberg a mano
+    libro = excel.Workbooks.Open(ARCHIVO)
+
+    time.sleep(10)  # tiempo para que conecte
+    excel.Run("RefreshEntireWorkbook")  # actualiza las fórmulas
+    time.sleep(30)  # tiempo para que lleguen los datos
+
+    excel.Run(f"'{libro.Name}'!{MACRO}")
+    libro.Close(SaveChanges=True)
+finally:
+    excel.Quit()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 from pathlib import Path
 
 carpeta = Path(r"R:\AnexosSBS\Anexo 6\Prueba")
