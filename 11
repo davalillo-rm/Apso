@@ -1,3 +1,23 @@
+excel.Run("RefreshEntireWorkbook")  # o: excel.CalculateFull()
+
+limite = time.time() + 180
+while time.time() < limite:
+    time.sleep(5)
+    pendiente = any(
+        hoja.UsedRange.Find("Requesting Data", LookIn=-4163, LookAt=2) is not None
+        for hoja in libro.Worksheets
+    )
+    if not pendiente:
+        break
+
+libro.Save()
+libro.Close(SaveChanges=False)
+
+
+
+
+
+
 
 import time
 import win32com.client
