@@ -1,3 +1,28 @@
+
+import time
+from pywinauto import Desktop
+
+escritorio = Desktop(backend="win32")
+
+ventana = escritorio.window(title="Renta Fija Segundo Nivel", class_name="#32770")
+boton_xls = ventana.child_window(title="XlsBtn", class_name="Button").wrapper_object()
+
+print("Tienes 20 segundos")
+time.sleep(20)
+
+boton_xls.click()
+print("Clic en XlsBtn enviado")
+
+confirmacion = escritorio.window(title="Confirmación")
+confirmacion.wait("exists", timeout=15)
+confirmacion.child_window(title_re="&?S[ií]", class_name="Button").click()
+print("Confirmado")
+
+
+
+
+
+
 from pywinauto import Desktop
 
 TITULO = "PEGA_AQUI_EL_NOMBRE_EXACTO"
