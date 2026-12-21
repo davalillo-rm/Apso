@@ -1,3 +1,11 @@
+libro.SaveCopyAs(r"R:\otros\Tasas_RF - resultado.xlsm")
+libro.Close(SaveChanges=False) 
+
+
+
+
+
+
 excel.Run("RefreshEntireWorkbook")  # o: excel.CalculateFull()
 
 limite = time.time() + 180
