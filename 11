@@ -1,4 +1,38 @@
 
+
+
+import ctypes, logging, time
+
+logging.basicConfig(filename="despierta.log", level=logging.INFO,
+                    format="%(asctime)s %(message)s")
+
+kernel32 = ctypes.windll.kernel32
+user32 = ctypes.windll.user32
+user32.OpenInputDesktop.restype = ctypes.c_void_p
+user32.CloseDesktop.argtypes = [ctypes.c_void_p]
+
+def bloqueada():
+    h = user32.OpenInputDesktop(0, False, 0x0100)
+    if h:
+        user32.CloseDesktop(h)
+        return False
+    return True
+
+kernel32.SetThreadExecutionState(0x80000003)
+try:
+    for minuto in range(1, 31):
+        time.sleep(60)
+        logging.info(f"Minuto {minuto} - bloqueada: {bloqueada()}")
+finally:
+    kernel32.SetThreadExecutionState(0x80000000)
+
+
+
+
+
+
+
+
 TRY_CONVERT(DATE, CONVERT(VARCHAR(8), B.PPFVTO), 112)
 
 
