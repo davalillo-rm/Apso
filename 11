@@ -1,3 +1,25 @@
+def libros_abiertos():
+    iid = (ctypes.c_byte * 16)()
+    ctypes.oledll.ole32.CLSIDFromString("{00020400-0000-0000-C000-000000000046}", ctypes.byref(iid))
+    principal = 0
+    while True:
+        principal = win32gui.FindWindowEx(0, principal, "XLMAIN", None)
+        if not principal:
+            return
+        mesa = win32gui.FindWindowEx(principal, 0, "XLDESK", None)
+        hoja = win32gui.FindWindowEx(mesa, 0, "EXCEL7", None) if mesa else 0
+        if hoja:
+            p = ctypes.c_void_p()
+            ctypes.oledll.oleacc.AccessibleObjectFromWindow(
+                hoja, ctypes.c_ulong(0xFFFFFFF0), ctypes.byref(iid), ctypes.byref(p))
+            obj = pythoncom.ObjectFromAddress(p.value, pythoncom.IID_IDispatch)
+            yield win32com.client.Dispatch(obj).Parent
+
+
+
+
+
+
 import os, time, ctypes
 from datetime import datetime
 import pythoncom, win32com.client, win32gui
