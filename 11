@@ -1,3 +1,38 @@
+from pathlib import Path
+
+carpeta = Path(r"R:\AnexosSBS\Anexo 6\Prueba")
+palabra = "samay"
+
+archivos = sorted(carpeta.glob("0096*.txt"))
+encontrados = 0
+
+for archivo in archivos:
+    lineas = archivo.read_text(encoding="latin-1").splitlines()
+
+    coincidencias = [
+        (numero, linea.strip())
+        for numero, linea in enumerate(lineas, start=1)
+        if palabra in linea.lower()
+    ]
+
+    if coincidencias:
+        encontrados += 1
+        print(f"\n{archivo.name}: {len(coincidencias)} línea(s)")
+        for numero, linea in coincidencias:
+            print(f"  Línea {numero}: {linea}")
+
+print(f"\nArchivos revisados: {len(archivos)}")
+print(f"Archivos con '{palabra}': {encontrados}")
+
+
+
+
+
+
+
+
+
+
 
 from pathlib import Path
 
