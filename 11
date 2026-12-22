@@ -1,3 +1,42 @@
+
+INTERVALO_SEGUNDOS = 60        # cada cuánto se repite
+HORA_INICIO = "12:00"          # empieza a correr
+HORA_FIN = "13:30"             # deja de correr
+
+
+from datetime import datetime, time as hora
+
+def en_horario():
+    ahora = datetime.now().time()
+    ini = hora.fromisoformat(HORA_INICIO)
+    fin = hora.fromisoformat(HORA_FIN)
+    return ini <= ahora <= fin
+
+def ciclo():
+    for titulo, tabla in VENTANAS.items():
+        try:
+            df = procesar_y_limpiar_data(exportar(titulo))
+            subir_a_sql_directo(df, tabla)
+            print(datetime.now().strftime("%H:%M:%S"), "OK", titulo, len(df))
+        except Exception as e:
+            print(datetime.now().strftime("%H:%M:%S"), "ERROR", titulo, e)
+
+os.makedirs(CARPETA, exist_ok=True)
+
+while True:
+    if en_horario():
+        inicio = time.time()
+        ciclo()
+        espera = max(0, INTERVALO_SEGUNDOS - (time.time() - inicio))
+        time.sleep(espera)
+    elif datetime.now().time() > hora.fromisoformat(HORA_FIN):
+        print("Fuera de horario, fin.")
+        break
+    else:
+        time.sleep(10)
+
+
+
 import time
 import win32com.client
 
