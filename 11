@@ -1,3 +1,20 @@
+
+
+
+    FechaTxt = FechaN(Ht.Range("B2").Value)
+    If Trim(FechaTxt) = "" Then
+        MsgBox "No pude leer una fecha válida en B2. Contiene: " & Ht.Range("B2").Text, vbExclamation
+        Exit Sub
+    End If
+    CodEmp = "00004"
+
+
+
+
+
+
+
+
 Sub GenerarSucave_Anexo1B_02()
     Const HOJA As String = "Anexo 1 RdM 2027"
     Dim Ht As Worksheet, fso As Object, tx As Object
