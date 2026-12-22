@@ -1,4 +1,32 @@
 
+ctypes.windll.kernel32.SetThreadExecutionState(0x80000003)
+
+
+
+@echo off
+:esperar
+if exist "R:\Carpetas personales\Ramon\main.py" goto listo
+timeout /t 5 /nobreak >nul
+goto esperar
+
+:listo
+cd /d "R:\Carpetas personales\Ramon"
+"C:\Program Files\Python314\python.exe" -u main.py >> log_posturas.txt 2>&1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 INTERVALO_SEGUNDOS = 60        # cada cuánto se repite
 HORA_INICIO = "12:00"          # empieza a correr
 HORA_FIN = "13:30"             # deja de correr
