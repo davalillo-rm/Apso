@@ -1,3 +1,187 @@
+Sub GenerarSucave_Anexo1B_02()
+    Const HOJA As String = "Anexo 1 RdM 2027"
+    Dim Ht As Worksheet, fso As Object, tx As Object
+    Dim FechaTxt As String, Empresa As String, CodEmp As String
+    Dim DatoControl As String, Ruta As String, Linea As String
+    Dim i As Long, LineaIni As Long, FinDet As Long, LineaTot As Long
+    Dim UltFila As Long, NumFila As Long
+    Dim ok As Boolean
+
+    Set Ht = ThisWorkbook.Worksheets(HOJA)
+
+    FechaTxt = InputBox("Fecha del reporte (aaaammdd)", "Anexo 1-B", Format(Date, "yyyymmdd"))
+    If Len(FechaTxt) <> 8 Or Not IsNumeric(FechaTxt) Then
+        MsgBox "Fecha inválida", vbExclamation
+        Exit Sub
+    End If
+    Empresa = InputBox("Empresa: 1 = 00004, 2 = 00072", "Anexo 1-B", "1")
+    If Empresa = "1" Then CodEmp = "00004" Else CodEmp = "00072"
+
+    DatoControl = Space(10)   'AJUSTAR: poner el mismo largo que tenía tu macro original
+
+    LineaIni = 0
+    For i = 1 To 60
+        If InStr(1, CStr(Ht.Cells(i, 2).Value), "Cuenta", vbTextCompare) > 0 Then
+            LineaIni = i + 1
+            Exit For
+        End If
+    Next i
+    If LineaIni = 0 Then
+        MsgBox "No encontré la fila de encabezados (Cuenta)", vbExclamation
+        Exit Sub
+    End If
+
+    UltFila = Ht.UsedRange.Row + Ht.UsedRange.Rows.Count - 1
+
+    i = LineaIni
+    Do While i <= UltFila
+        If Trim(Ht.Cells(i, 22).Value & "") = "" Then Exit Do
+        i = i + 1
+    Loop
+    FinDet = i - 1
+    Do While i <= UltFila
+        If Trim(Ht.Cells(i, 22).Value & "") <> "" Then Exit Do
+        i = i + 1
+    Loop
+    If i <= UltFila Then LineaTot = i Else LineaTot = 0
+
+    Ruta = "c:\sucave\"
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    If Not fso.FolderExists("c:\sucave") Then fso.CreateFolder "c:\sucave"
+    Set tx = fso.CreateTextFile(Ruta & "02" & Mid(FechaTxt, 3, 6) & ".101", True)
+
+    tx.WriteLine "0101" & "02" & CodEmp & FechaTxt & "016" & DatoControl
+
+    NumFila = 0
+    For i = LineaIni To FinDet
+        NumFila = NumFila + 1
+        Linea = FilaTxt(Ht, i, Format(NumFila, "000000"), False, ok)
+        If Not ok Then tx.Close: Exit Sub
+        If Len(Linea) <> 615 Then
+            MsgBox "Largo distinto de 615 en la fila " & i & ": " & Len(Linea), vbExclamation
+            tx.Close
+            Exit Sub
+        End If
+        tx.WriteLine Linea
+    Next i
+
+    If LineaTot > 0 Then
+        Linea = FilaTxt(Ht, LineaTot, "100000", True, ok)
+        If Not ok Then tx.Close: Exit Sub
+        tx.WriteLine Linea
+    End If
+
+    tx.Close
+    MsgBox "Listo: " & Ruta & "02" & Mid(FechaTxt, 3, 6) & ".101" & Chr(13) & _
+           "Filas de detalle: " & NumFila, vbInformation
+End Sub
+
+Function FilaTxt(Ht As Worksheet, i As Long, CodFila As String, EsTot As Boolean, ok As Boolean) As String
+    Dim s As String, j As Long, v As Variant
+    ok = True
+    s = CodFila
+    For j = 2 To 41
+        v = Ht.Cells(i, j).Value
+        Select Case j
+            Case 2
+                If EsTot Then
+                    s = s & Space(14)
+                ElseIf IsNumeric(Trim(v & "")) And Trim(v & "") <> "" Then
+                    s = s & Format(CDbl(Trim(v & "")), "00000000000000")
+                Else
+                    s = s & TxtN(v, 14)
+                End If
+            Case 3, 13
+                s = s & TxtN(v, 20)
+            Case 4
+                s = s & TxtN(v, 9)
+            Case 5, 6, 12, 36, 38, 39, 40
+                s = s & TxtN(v, 10)
+            Case 7, 16
+                s = s & TxtN(v, 3)
+            Case 8
+                s = s & TxtN(v, 50)
+            Case 9
+                If EsTot Then
+                    s = s & Space(2)
+                Else
+                    s = s & CodPais(v, i, ok)
+                    If Not ok Then Exit Function
+                End If
+            Case 15
+                s = s & TxtN(v, 2)
+            Case 10, 11, 14, 20, 21
+                If EsTot Then s = s & Space(8) Else s = s & FechaN(v)
+            Case 17
+                If EsTot Then s = s & Space(8) Else s = s & NumN(v, 10000, 8)
+            Case 18, 19, 22, 25, 26, 28, 29, 30, 31, 32
+                If EsTot And (j = 18 Or j = 19 Or j = 30) Then
+                    s = s & Space(18)
+                Else
+                    s = s & NumN(v, 1000000, 18)
+                End If
+            Case 23, 24, 27
+                If EsTot Then s = s & Space(9) Else s = s & NumN(v, 1000000, 9)
+            Case 33
+                s = s & TxtN(v, 1)
+            Case 34, 35, 37, 41
+                s = s & TxtN(v, 40)
+        End Select
+    Next j
+    FilaTxt = s
+End Function
+
+Function TxtN(v As Variant, n As Long) As String
+    TxtN = Left(Trim(v & "") & Space(n), n)
+End Function
+
+Function FechaN(v As Variant) As String
+    Dim t As String
+    t = Trim(v & "")
+    If IsDate(v) And Not IsEmpty(v) Then
+        FechaN = Format(v, "yyyymmdd")
+    ElseIf Len(t) = 8 And IsNumeric(t) Then
+        FechaN = t
+    Else
+        FechaN = Space(8)
+    End If
+End Function
+
+Function NumN(v As Variant, esc As Double, n As Long) As String
+    Dim d As Double, x As Double, r As Double, s As String
+    If IsNumeric(v) Then d = CDbl(v) Else d = 0
+    x = d * esc
+    r = Sgn(x) * Int(Abs(x) + 0.5)
+    s = Format(Abs(r), String(n, "0"))
+    If r < 0 Then s = "-" & Right(s, n - 1)
+    NumN = Right(s, n)
+End Function
+
+Function CodPais(v As Variant, i As Long, ok As Boolean) As String
+    Dim ws As Worksheet, b As String, f As Range
+    b = UCase(Trim(v & ""))
+    On Error Resume Next
+    Set ws = ThisWorkbook.Worksheets("PAISES")
+    On Error GoTo 0
+    If ws Is Nothing Then
+        CodPais = Left(b & "  ", 2)
+        Exit Function
+    End If
+    Set f = ws.Range("c2:c245").Find(b, LookIn:=xlValues, LookAt:=xlWhole)
+    If f Is Nothing Then
+        MsgBox "CÓDIGO DE PAÍS NO ENCONTRADO: " & b & Chr(13) & "En la línea: " & i, vbExclamation, "ERROR"
+        ok = False
+    Else
+        CodPais = f.Offset(0, -2).Value
+    End If
+End Function
+
+
+
+
+
+
+
 
 ctypes.windll.kernel32.SetThreadExecutionState(0x80000003)
 
