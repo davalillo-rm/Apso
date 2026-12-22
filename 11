@@ -1,3 +1,6 @@
+        If IsError(v) Then Debug.Print "ERROR en " & Ht.Cells(i, j).Address: v = ""
+
+
 
 
 
