@@ -1,3 +1,209 @@
+
+import ctypes
+import logging
+import shutil
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+import win32com.client
+
+# ---------------- PARÁMETROS ----------------
+PLANTILLA = Path(r"R:\otros\Tasas_RF - real real.xlsm")
+CARPETA_SALIDA = PLANTILLA.parent
+CARPETA_RESPALDO = PLANTILLA.parent
+
+MACRO = "perugovt"
+HOJA = "GBLRun"
+BLOOMBERG = r"C:\blp\API\Office Tools\BloombergUI.xla"
+
+RANGO_BLOQUE = "A21:H33"    # bloque en valores que se respalda
+RANGO_NUEVAS = "C22:E33"    # tasas nuevas que pega la macro
+RANGO_FORMULAS = "C6:E17"   # fórmulas BDP de arriba
+
+CONGELAR_FORMULAS = True       # en la copia, deja las fórmulas BDP como valores (evita los #N/D)
+ACTUALIZAR_PLANTILLA = False   # True = escribe C22:E33 en la plantilla para que mañana el T-1 sea correcto
+ESPERA_CONEXION = 10           # segundos para que conecte Bloomberg
+ESPERA_DATOS = 30              # segundos para que lleguen los datos
+ESPERA_MAXIMA = 180            # máximo de espera por "Requesting Data"
+# --------------------------------------------
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(message)s",
+    handlers=[
+        logging.FileHandler(CARPETA_SALIDA / "globales.log", encoding="utf-8"),
+        logging.StreamHandler(),
+    ],
+)
+log = logging.getLogger("globales")
+
+
+def mantener_despierto():
+    ES_CONTINUOUS = 0x80000000
+    ES_SYSTEM_REQUIRED = 0x00000001
+    ES_DISPLAY_REQUIRED = 0x00000002
+    ctypes.windll.kernel32.SetThreadExecutionState(
+        ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED
+    )
+
+
+def esperar_hora(hora):
+    if not hora:
+        return
+    log.info(f"Esperando hasta las {hora}")
+    while datetime.now().strftime("%H:%M") != hora:
+        time.sleep(20)
+
+
+def nuevo_excel():
+    excel = win32com.client.DispatchEx("Excel.Application")
+    excel.Visible = True
+    excel.DisplayAlerts = False
+    return excel
+
+
+def esperar_bloomberg(libro):
+    limite = time.time() + ESPERA_MAXIMA
+    while time.time() < limite:
+        time.sleep(5)
+        pendiente = any(
+            hoja.UsedRange.Find("Requesting Data", LookIn=-4163, LookAt=2) is not None
+            for hoja in libro.Worksheets
+        )
+        if not pendiente:
+            return
+    log.warning("Se acabó el tiempo de espera de Bloomberg")
+
+
+def hay_errores(valores):
+    # Las celdas con error (#N/D) llegan como números enteros
+    return any(isinstance(v, int) for fila in valores for v in fila)
+
+
+def procesar():
+    hoy = datetime.now()
+    destino = CARPETA_SALIDA / f"{PLANTILLA.stem} - Globales{PLANTILLA.suffix}"
+    respaldo = CARPETA_RESPALDO / f"Globales_{hoy:%Y%m%d}.xlsx"
+
+    # 1) Copia de la plantilla (la original no se toca)
+    shutil.copy2(PLANTILLA, destino)
+    log.info(f"Copia creada: {destino}")
+
+    excel = nuevo_excel()
+    try:
+        # 2) Proceso completo sobre la copia
+        excel.Workbooks.Open(BLOOMBERG)
+        libro = excel.Workbooks.Open(str(destino))
+        hoja = libro.Worksheets(HOJA)
+        hoja.Activate()
+
+        time.sleep(ESPERA_CONEXION)
+        excel.Run("RefreshEntireWorkbook")
+        time.sleep(ESPERA_DATOS)
+
+        excel.Run(f"'{libro.Name}'!{MACRO}")
+        excel.Run("RefreshEntireWorkbook")
+        esperar_bloomberg(libro)
+
+        bloque = hoja.Range(RANGO_BLOQUE).Value
+        nuevas = hoja.Range(RANGO_NUEVAS).Value
+        if hay_errores(nuevas):
+            raise RuntimeError("Hay #N/D en las tasas nuevas, no se guardó nada")
+
+        if CONGELAR_FORMULAS:
+            rango = hoja.Range(RANGO_FORMULAS)
+            rango.Value = rango.Value
+
+        libro.Save()
+        libro.Close(SaveChanges=False)
+        log.info("Copia Globales guardada")
+
+        # 3) Respaldo de los valores en otro archivo
+        resp = excel.Workbooks.Add()
+        hoja_resp = resp.Worksheets(1)
+        hoja_resp.Name = "Globales"
+        hoja_resp.Range("A1").Value = f"Globales al {hoy:%d/%m/%Y}"
+        hoja_resp.Range("A2:H14").Value = bloque
+        resp.SaveAs(str(respaldo), FileFormat=51)
+        resp.Close(SaveChanges=False)
+        log.info(f"Respaldo guardado: {respaldo}")
+    finally:
+        excel.Quit()
+
+    return nuevas
+
+
+def actualizar_plantilla(nuevas):
+    # Excel aparte, sin Bloomberg, para que no se recalculen las fórmulas
+    excel = nuevo_excel()
+    try:
+        libro = excel.Workbooks.Open(str(PLANTILLA))
+        libro.Worksheets(HOJA).Range(RANGO_NUEVAS).Value = nuevas
+        libro.Save()
+        libro.Close(SaveChanges=False)
+        log.info("Plantilla actualizada con las tasas de hoy")
+    finally:
+        excel.Quit()
+
+
+if __name__ == "__main__":
+    try:
+        hora = sys.argv[1] if len(sys.argv) > 1 else None
+        mantener_despierto()
+        esperar_hora(hora)
+        nuevas = procesar()
+        if ACTUALIZAR_PLANTILLA:
+            actualizar_plantilla(nuevas)
+        log.info("Listo")
+    except Exception:
+        log.exception("Error en el proceso")
+        sys.exit(1)
+
+
+
+
+
+
+
+
+
+@echo off
+setlocal
+
+rem ===== PARAMETROS =====
+rem La hora va siempre como HH:MM con dos dígitos (ejemplo 09:30)
+set "HORA=16:00"
+set "PYTHON=C:\Program Files\Python314\python.exe"
+set "SCRIPT=R:\Carpetas personales\Ramon\globales.py"
+rem ======================
+
+echo Globales programado para las %HORA%. No cierres esta ventana.
+"%PYTHON%" "%SCRIPT%" %HORA%
+if errorlevel 1 (
+    echo El proceso terminó con error. Revisa globales.log
+    pause
+)
+endlocal
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 If CVA < 0 Then
     s1 = s1 & Format(CVA * 1000000, "00000000000000000")
 Else
