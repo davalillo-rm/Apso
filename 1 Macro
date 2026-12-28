@@ -1,3 +1,36 @@
+import ctypes
+import time
+
+MOUSEEVENTF_MOVE = 0x0001
+direccion = 1  # 1 = derecha, -1 = izquierda
+
+print("Moviendo el cursor. Presiona Ctrl+C para detener.")
+
+try:
+    while True:
+        # 50 pasos pequeños para que se vea el desplazamiento
+        for _ in range(50):
+            ctypes.windll.user32.mouse_event(MOUSEEVENTF_MOVE, 6 * direccion, 0, 0, 0)
+            time.sleep(0.01)
+        direccion *= -1
+        time.sleep(5)
+except KeyboardInterrupt:
+    print("Detenido.")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 import ctypes
 import logging
