@@ -1,3 +1,71 @@
+
+Eres analista de Riesgos de Mercado. Con la tabla PEN+USD
+que pego al final, redacta en inglés el correo semanal de
+Repricing Risk.
+
+REGLAS
+1. Usa solo cifras de la tabla. No inventes causas ni
+   subproductos. Compara la fecha anterior con la actual.
+2. Total: Δ de la fila Gap/Exposure. Si el valor absoluto
+   de la sensibilidad baja, escribe "decreased". Si sube,
+   "increased".
+3. EVE: el driver principal es el producto con mayor impacto
+   en la misma dirección del total. Luego menciona el mayor
+   efecto contrario ("partially offset by").
+4. NII: el driver principal se elige igual. Luego "This was
+   largely funded by" con los pasivos cuyo saldo más subió.
+5. De cada producto indica Δ de saldo e impacto. Incluye
+   subproductos solo si aparecen en la tabla.
+6. "Shorter/longer maturities" solo si Duration lo muestra.
+7. Formato: PEN 1,128m para saldos. Impactos con signo y dos
+   dígitos (+19m, -06m).
+8. Antes del correo, muestra una lista corta de las filas y
+   cifras que usaste.
+
+MODELO (copia estructura y tono, no las cifras)
+Hi Jonathan,
+
+There are no warnings as of December 18th.
+
+Economic Value of Equity Sensitivity (EVE):
++100 bps scenario – Overall EVE decreased by PEN 14m,
+mainly by higher Demand Deposits balances (+PEN 1,128m)
+(EVE impact: PEN +19m), driven by increases in Checking
+Accounts (+PEN 588m) and Savings Accounts (+PEN 541m). This
+effect was partially offset by higher Commercial Assets
+balances (+PEN 507m) (EVE impact: PEN -06m), driven by
+increased variable-rate lending and shorter maturities.
+
+Net Interest Income Sensitivity (NII):
+-100 bps scenario – Overall NII increased by PEN -4m, mainly
+driven by higher DwB balances (+PEN 1,958m) (NII impact:
+PEN -17m). This was largely funded by the increase in Other
+Liabilities: Reserve accounts (+PEN 625m) (NII impact: PEN
++06m), Term Deposits (+PEN 536m) (NII impact: PEN +04m) and
+Demand Deposits (+PEN 1,128m) (NII impact: PEN +02m).
+
+Note:
+- Yield curve movements increased EVE sensitivity by
+  approximately PEN -0.8m.
+
+DATOS DE ESTA SEMANA
+Warnings: [ninguno / detalle]
+Impacto de curva: [monto, o borrar la nota]
+Tabla: [pegar aquí]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import os, time, ctypes
 from datetime import datetime, time as hora
 import pythoncom, win32com.client, win32gui
