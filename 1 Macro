@@ -1,3 +1,28 @@
+Function NumN(v As Variant, esc As Double, n As Long) As String
+    Dim d As Double, x As Double, r As Double, s As String
+    Dim p As Long, digitos As String
+    If IsNumeric(v) Then d = CDbl(v) Else d = 0
+    x = d * esc
+    r = Sgn(x) * Int(Abs(x) + 0.5)
+    s = Format(Abs(r), String(n, "0"))
+    p = 1
+    Do While p < n And Mid(s, p, 1) = "0"
+        p = p + 1
+    Loop
+    digitos = Mid(s, p)
+    If r < 0 Then digitos = "-" & digitos
+    NumN = Right(Space(n) & digitos, n)
+End Function
+
+
+
+
+
+
+
+
+
+
         If InStr(1, CStr(Ht.Cells(i, 2).Value), "Tipo de Op", vbTextCompare) > 0 Then
 
 
