@@ -1,3 +1,10 @@
+    wsNew.Range("A1:B2").Clear
+    wsNew.Range(wsNew.Cells(1, ULTCOL + 1), wsNew.Cells(1, wsNew.Columns.Count)).EntireColumn.Delete
+
+
+
+
+
 
 Sub GenerarExcel_Anexo1()
     Const HOJA_B As String = "Anexo 1 RdM 2027"
