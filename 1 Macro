@@ -1,3 +1,20 @@
+        If InStr(1, CStr(Ht.Cells(i, 2).Value), "Tipo de Op", vbTextCompare) > 0 Then
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 Sub GenerarSucave_Anexo1E_05()
     Const HOJA As String = "1-E Pos. Pasivas"
