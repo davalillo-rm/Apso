@@ -1,3 +1,21 @@
+3. Elige drivers SOLO entre productos principales (DwB,
+   Reverse repo, Interbank, Commercial, Demand deposits,
+   Term deposits, etc.). Los subproductos solo detallan un
+   driver ya elegido, sin impacto propio.
+4. EVE: menciona un efecto contrario solo si un producto
+   principal tiene impacto de 2m o más en sentido opuesto.
+   NII: incluye TODOS los productos principales que mueven
+   el total en su dirección, hasta tres. En el fondeo pon
+   solo pasivos cuyo saldo subió, empezando por el mayor, y
+   omite los de impacto 00.
+5. Saldo que sube: "higher (+PEN Xm)". Saldo que baja:
+   "lower (PEN -Xm)". No agregues notas de validación.
+
+
+
+
+
+
 
 Eres analista de Riesgos de Mercado. Con la tabla PEN+USD
 que pego al final, redacta en inglés el correo semanal de
