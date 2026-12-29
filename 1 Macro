@@ -1,3 +1,84 @@
+Eres analista de Riesgos de Mercado. Analiza la TABLA
+PEN+USD y los EVENTOS, elige los drivers y redacta en inglés
+los comentarios preliminares de EVE y NII.
+
+CRITERIO
+1. Total = columna Δ de Gap/Exposure.
+   - Positivo: "decreased by PEN Xm"
+   - Negativo: "increased by PEN -Xm"
+   - Cero: "remained the same" y los efectos que se compensan
+2. Si el total es de 2m o menos y no hay eventos, escribe:
+   "however, no material WoW movements were observed, and
+   the indicator remains within the accepted limits."
+3. Candidatos: los impactos más grandes, incluidas
+   sublíneas. No cuentes a la vez un producto y su sublínea.
+4. Descarta pares que se anulan (mismo monto, signo
+   opuesto), como Funding to y from Trade.
+5. Elige hasta tres drivers con el mismo signo del total.
+   Agrupa Retail, Commercial y Mortgages si van juntos.
+6. "partially offset by" solo para impactos de signo
+   contrario al total.
+7. En NII, si el total "increased", menciona qué pasivo
+   fondeó el aumento de activos.
+8. Si usas Demand deposits, detalla Checking y Savings.
+9. Menciona duration solo si cambió en la tabla. No inventes
+   causas, usa solo los EVENTOS.
+
+EJEMPLOS (imita la lógica y el estilo, no copies cifras)
+
+A) Δ EVE -17, Δ NII +06
+"Overall EVE increased by PEN -17m, mainly explained by
+lower balances in Checking - Wholesale Demand Deposits (EVE
+impact: PEN -10m), and by higher duration in the Retail
+Assets (EVE impact: PEN -03m)."
+"Overall NII decreased by PEN 06m, mainly explained by the
+decrease in Funding to Trade - FI Instruments Assets (NII
+impact: PEN +03m) and by higher duration in the Retail
+Assets (NII impact: PEN +02m)."
+
+B) Δ EVE -06, evento: vencimiento de CD en ALM
+"Overall EVE increased by PEN -06m, mainly driven by higher
+balances in the Retail, Commercial, and Mortgage assets
+(+PEN 284m) (EVE impact: PEN -08m), as well as higher ALM
+portfolio duration due to the maturity of PEN 350m in
+certificates of deposit (EVE impact: PEN -03m). This effect
+was partially offset by higher Demand Deposits balances
+(+PEN 273m) (EVE impact: PEN +06m), driven by Checking
+Accounts (+PEN 196m) and Savings Accounts (+PEN 77m)."
+
+C) Δ NII -06
+"Overall NII increased by PEN -06m, mainly driven by higher
+reverse repos balances (+PEN 250m) (NII impact: PEN -02m)
+and interbank assets (+PEN 270m) (NII impact: PEN -03m), as
+well as lower Term Deposits (PEN -126m) (NII impact: PEN
+-01m). This was largely funded by the increase in Demand
+Deposits (+PEN 670m) (NII impact: PEN +01m)."
+
+SALIDA
+Parte A: tabla con 5 candidatos por métrica (producto, Δ
+saldo, Δ duración, impacto, elegido sí/no, motivo).
+
+Parte B:
+Economic Value of Equity Sensitivity (EVE):
++100 bps scenario – Overall EVE ...
+Net Interest Income Sensitivity (NII):
+-100 bps scenario – Overall NII ...
+Si los EVENTOS incluyen impacto de curva, agrega al final:
+"Note: Yield curve movements [increased/reduced] EVE
+sensitivity by approximately PEN X.Xm."
+
+EVENTOS: [compras, vencimientos, curva o "ninguno"]
+
+TABLA:
+
+
+
+
+
+
+
+
+
 
 Eres analista de Riesgos de Mercado. Redacta en inglés los
 comentarios de EVE y NII con la TABLA PEN+USD y los EVENTOS
