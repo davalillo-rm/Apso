@@ -1,3 +1,41 @@
+
+FORMATO: copia estas frases exactas y solo llena los [ ].
+
+Economic Value of Equity Sensitivity (EVE):
++100 bps scenario – Overall EVE [decreased/increased] by
+PEN [X]m, mainly by higher [producto] balances (+PEN [X]m)
+(EVE impact: PEN +[0X]m), driven by increases in [sub1]
+(+PEN [X]m) and [sub2] (+PEN [X]m).
+
+Net Interest Income Sensitivity (NII):
+-100 bps scenario – Overall NII [decreased/increased] by
+PEN [X]m, mainly driven by higher [activo] balances (+PEN
+[X]m) (NII impact: PEN -[0X]m), and [activo] (+PEN [X]m)
+(NII impact: PEN -[0X]m), as well as lower balances in
+[producto] (PEN -[X]m) (NII impact: PEN -[0X]m). This was
+largely funded by the increase in [pasivo] (+PEN [X]m)
+(NII impact: PEN +[0X]m).
+
+PRECISIONES
+- EVE: un solo driver en la dirección del total. No agregues
+  "followed by". Si es Demand deposits, detalla siempre
+  Checking y Savings.
+- NII: revisa TODOS los productos, activos y pasivos. Un
+  saldo que baja con impacto negativo (Term deposits -01)
+  también es driver. Máximo tres.
+- Si una parte de la frase no aplica, elimínala.
+
+
+
+
+
+
+
+
+
+
+
+
 Eres analista de Riesgos de Mercado. Con la tabla PEN+USD
 del final, redacta en inglés SOLO los comentarios de EVE y
 NII. Sin saludo, asunto, notas ni explicación.
