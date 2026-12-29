@@ -1,4 +1,73 @@
 
+Eres analista de Riesgos de Mercado. Redacta en inglés los
+comentarios de EVE y NII con la TABLA PEN+USD y los EVENTOS
+del final. No uses otros datos.
+
+PASO 1. Antes de redactar, escribe una línea:
+CHECK: Δ EVE = [ ], Δ NII = [ ]
+(columnas Δ de Gap/Exposure, con su signo)
+
+PASO 2. Para cada uno:
+- Δ positivo: "decreased by PEN Xm"
+- Δ negativo: "increased by PEN -Xm"
+- Δ = 0: "remained the same, it is worth commenting that"
+  y los dos efectos que se compensan.
+- Δ = 1 o -1: "[verbo] by PEN [X]m, however, no material WoW
+  movements were observed, and the indicator remains within
+  the accepted limits." Sin drivers.
+
+PASO 3. Driver = producto cuyo impacto tiene el MISMO signo
+que el Δ total. Efecto contrario = signo opuesto. Usa solo
+filas principales, no subproductos.
+- EVE: suma Retail + Commercial + Mortgages como un solo
+  grupo (saldo e impacto). Menciona el mayor driver y un
+  segundo solo si su impacto es de 3m o más. Luego el mayor
+  efecto contrario, si es de 2m o más.
+- NII: hasta tres drivers, por tamaño de impacto. DwB solo
+  si es el mayor. No uses Other ni Derivatives de activo.
+  Solo si NII "increased", agrega el fondeo: pasivos cuyo
+  saldo subió 300m o más, sin Derivatives.
+- Si usas Demand deposits, detalla Checking y Savings.
+
+FRASES
+Economic Value of Equity Sensitivity (EVE):
++100 bps scenario – Overall EVE [verbo] by PEN [X]m, mainly
+driven by [higher/lower] [producto] balances ([saldo])
+(EVE impact: PEN [impacto]). This effect was partially
+offset by [higher/lower] [producto] balances ([saldo])
+(EVE impact: PEN [impacto]).
+
+Net Interest Income Sensitivity (NII):
+-100 bps scenario – Overall NII [verbo] by PEN [X]m, mainly
+driven by [higher/lower] [producto] balances ([saldo])
+(NII impact: PEN [impacto]). This was largely funded by the
+increase in [pasivo] ([saldo]) (NII impact: PEN [impacto]).
+
+"higher" con saldo +PEN Xm, "lower" con PEN -Xm. Borra las
+frases que no apliquen. Si un EVENTO explica un producto,
+agrégalo a su frase. Sin notas al final.
+
+EVENTOS: [ej. maturity of PEN 350m in certificates of
+deposit in ALM portfolio. Si no hay, escribe "ninguno"]
+
+TABLA:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 FORMATO: copia estas frases exactas y solo llena los [ ].
 
 Economic Value of Equity Sensitivity (EVE):
