@@ -1,3 +1,22 @@
+AJUSTES (prevalecen sobre las reglas anteriores)
+- EVE: un solo driver principal. No agregues otros de apoyo.
+  Menciona maturities solo en la frase del efecto contrario.
+- NII: ordena los drivers por tamaño de impacto, hasta tres,
+  incluyendo saldos que bajan. Incluye DwB solo si tiene el
+  mayor impacto.
+- Fondeo: solo productos principales cuyo saldo total subió.
+  No menciones un subproducto si su producto principal bajó.
+- El total va sin cero: PEN -6m, no PEN -06m.
+- Termina en el último párrafo. No agregues criterio,
+  notas ni explicaciones.
+
+
+
+
+
+
+
+
 3. Elige drivers SOLO entre productos principales (DwB,
    Reverse repo, Interbank, Commercial, Demand deposits,
    Term deposits, etc.). Los subproductos solo detallan un
