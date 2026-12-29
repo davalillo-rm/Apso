@@ -1,3 +1,102 @@
+
+Sub GenerarExcel_Anexo1()
+    Const HOJA_B As String = "Anexo 1 RdM 2027"
+    Const HOJA_E As String = "1-E Pos. Pasivas"
+    Dim wsB As Worksheet, wbNew As Workbook, wsNew As Worksheet, ws As Worksheet
+    Dim f As Variant, meses As Variant, nombre As String, ruta As String
+    Dim i As Long, LineaIni As Long, FinDet As Long, UltFila As Long, FilaTot As Long
+    Dim c As Variant, lk As Variant
+
+    Set wsB = ThisWorkbook.Worksheets(HOJA_B)
+    f = wsB.Range("B2").Value
+    If Not IsDate(f) Then
+        MsgBox "B2 no tiene una fecha válida: " & wsB.Range("B2").Text, vbExclamation
+        Exit Sub
+    End If
+
+    meses = Array("Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic")
+    nombre = "Anexo1_" & meses(Month(f) - 1) & Year(f) & "_SUCAVE.xlsx"
+    ruta = ThisWorkbook.Path & "\" & nombre
+
+    LineaIni = 0
+    For i = 1 To 60
+        If InStr(1, CStr(wsB.Cells(i, 2).Value), "Cuenta", vbTextCompare) > 0 Then
+            LineaIni = i + 1
+            Exit For
+        End If
+    Next i
+    If LineaIni = 0 Then
+        MsgBox "No encontré la fila de encabezados (Cuenta)", vbExclamation
+        Exit Sub
+    End If
+
+    UltFila = wsB.UsedRange.Row + wsB.UsedRange.Rows.Count - 1
+    i = LineaIni
+    Do While i <= UltFila
+        If Trim(wsB.Cells(i, 22).Value & "") = "" Then Exit Do
+        i = i + 1
+    Loop
+    FinDet = i - 1
+    FilaTot = FinDet + 1
+
+    Application.ScreenUpdating = False
+    Application.DisplayAlerts = False
+
+    ThisWorkbook.Sheets(Array(HOJA_B, HOJA_E)).Copy
+    Set wbNew = ActiveWorkbook
+    wbNew.Worksheets(1).Name = "1-B Deuda"
+
+    For Each ws In wbNew.Worksheets
+        ws.UsedRange.Copy
+        ws.UsedRange.PasteSpecial xlPasteValues
+    Next ws
+    Application.CutCopyMode = False
+
+    lk = wbNew.LinkSources(xlExcelLinks)
+    If Not IsEmpty(lk) Then
+        For i = LBound(lk) To UBound(lk)
+            wbNew.BreakLink lk(i), xlLinkTypeExcelLinks
+        Next i
+    End If
+
+    Set wsNew = wbNew.Worksheets("1-B Deuda")
+    wsNew.Cells(FilaTot, 2).Value = "TOTAL"
+    For Each c In Array(22, 25, 26, 28, 29, 31, 32)
+        wsNew.Cells(FilaTot, c).Formula = "=AGGREGATE(9,6," & _
+            wsNew.Range(wsNew.Cells(LineaIni, c), wsNew.Cells(FinDet, c)).Address(False, False) & ")"
+        wsNew.Cells(FilaTot, c).NumberFormat = wsNew.Cells(FinDet, c).NumberFormat
+    Next c
+    With wsNew.Range(wsNew.Cells(FilaTot, 2), wsNew.Cells(FilaTot, 41))
+        .Font.Bold = True
+        .Borders(xlEdgeTop).LineStyle = xlContinuous
+    End With
+    wsNew.Activate
+    wsNew.Range("A1").Select
+
+    wbNew.SaveAs Filename:=ruta, FileFormat:=xlOpenXMLWorkbook
+    wbNew.Close SaveChanges:=False
+
+    Application.DisplayAlerts = True
+    Application.ScreenUpdating = True
+    MsgBox "Archivo generado:" & Chr(13) & ruta, vbInformation
+End Sub
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 Function NumN(v As Variant, esc As Double, n As Long) As String
     Dim d As Double, x As Double, r As Double, s As String
     Dim p As Long, digitos As String
