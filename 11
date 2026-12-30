@@ -1,3 +1,25 @@
+# Ubicar los rótulos "GRAFICO n"
+rotulos = {}
+ur = ws.UsedRange
+for f, fila in enumerate(ur.Value, 1):
+    for c, valor in enumerate(fila, 1):
+        if isinstance(valor, str):
+            m = re.match(r"^\s*GR[AÁ]FICO\s*(\d+)\s*$", valor, re.I)
+            if m:
+                rotulos[int(m.group(1))] = ur.Cells(f, c)
+print("Rótulos encontrados:", sorted(rotulos))
+
+
+
+
+
+
+
+
+
+
+
+
 import re
 import time
 from pathlib import Path
