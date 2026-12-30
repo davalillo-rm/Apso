@@ -1,3 +1,96 @@
+import re
+import time
+from pathlib import Path
+import win32com.client as win32
+
+EXCEL = Path(r"C:\ruta\Graficos.xlsx")   # cambia la ruta
+HOJA = "Principales"
+FILAS_TABLA, COLS_TABLA = 17, 11         # tamaño de la tabla del Gráfico 1
+
+salida = EXCEL.parent / "graficos_png"
+salida.mkdir(exist_ok=True)
+
+xl = win32.DispatchEx("Excel.Application")
+xl.Visible = True
+wb = xl.Workbooks.Open(str(EXCEL), UpdateLinks=0, ReadOnly=True)
+ws = wb.Worksheets(HOJA)
+ws.Activate()
+
+def exportar(obj, ancho, alto, destino, escala=3):
+    for intento in range(3):
+        obj.CopyPicture(1, -4147)
+        time.sleep(1)
+        co = ws.ChartObjects().Add(0, 0, ancho * escala, alto * escala)
+        co.Activate()
+        co.Chart.Paste()
+        time.sleep(1)
+        if co.Chart.Shapes.Count:
+            img = co.Chart.Shapes(1)
+            img.LockAspectRatio = 0
+            img.Left, img.Top = 0, 0
+            img.Width, img.Height = ancho * escala, alto * escala
+            co.Chart.ChartArea.Format.Line.Visible = 0
+            co.Chart.Export(str(destino), "PNG")
+            co.Delete()
+            return
+        co.Delete()
+    print("No se pudo exportar", destino.name)
+
+# Ubicar los rótulos "GRAFICO n"
+rotulos = {}
+for celda in ws.UsedRange.Cells:
+    m = re.match(r"^\s*GR[AÁ]FICO\s*(\d+)\s*$", str(celda.Value or ""), re.I)
+    if m:
+        rotulos[int(m.group(1))] = celda
+
+# Gráficos nativos, imágenes pegadas y grupos
+formas = [s for s in ws.Shapes if s.Type in (3, 6, 11, 13)]
+
+pngs = {}
+for n, celda in sorted(rotulos.items()):
+    destino = salida / f"grafico_{n}.png"
+    if n == 1:  # es una tabla, no un gráfico
+        obj = celda.Offset(2, 1).Resize(FILAS_TABLA, COLS_TABLA)
+    else:
+        obj = min(formas, key=lambda s: abs(s.Left - celda.Left) + abs(s.Top - celda.Top))
+    exportar(obj, obj.Width, obj.Height, destino)
+    if destino.exists():
+        pngs[n] = destino
+
+wb.Close(False)
+xl.Quit()
+
+# PowerPoint con un gráfico por diapositiva
+ppt = win32.Dispatch("PowerPoint.Application")
+pres = ppt.Presentations.Add()
+W, H = pres.PageSetup.SlideWidth, pres.PageSetup.SlideHeight
+
+for i, (n, png) in enumerate(sorted(pngs.items()), 1):
+    slide = pres.Slides.Add(i, 11)
+    slide.Shapes.Title.TextFrame.TextRange.Text = f"Gráfico {n}"
+    pic = slide.Shapes.AddPicture(str(png), False, True, 0, 0)
+    pic.LockAspectRatio = -1
+    pic.Width = W * 0.9
+    if pic.Height > H * 0.72:
+        pic.Height = H * 0.72
+    pic.Left = (W - pic.Width) / 2
+    pic.Top = H * 0.24
+
+pres.SaveAs(str(salida / "graficos.pptx"))
+print("Listo:", salida)
+
+
+
+
+
+
+
+
+
+
+
+
+
 Dim Tot(1 To 41) As Double
 
 Sub GenerarSucave_Anexo1B_02()
